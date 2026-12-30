@@ -11,7 +11,9 @@ struct RootTabView: View {
 
     init() {
         #if DEBUG
-        if ProcessInfo.processInfo.arguments.contains("-preview-matrix") {
+        if ProcessInfo.processInfo.arguments.contains("-preview-uses") {
+            _selectedTab = State(initialValue: 3)
+        } else if ProcessInfo.processInfo.arguments.contains("-preview-matrix") {
             _selectedTab = State(initialValue: 2)
         } else {
             _selectedTab = State(initialValue: 0)
@@ -48,6 +50,12 @@ struct RootTabView: View {
                     Label("Matrix", systemImage: "square.grid.3x3")
                 }
                 .tag(2)
+
+            MatrixExamplesView()
+                .tabItem {
+                    Label("99 Uses", systemImage: "sparkles.rectangle.stack")
+                }
+                .tag(3)
         }
     }
 }

@@ -66,3 +66,28 @@ struct MatrixTests {
         #expect(matrix.isComplete == false)
     }
 }
+
+@Suite("MatrixExamplesCatalog")
+struct MatrixExamplesCatalogTests {
+    @Test("contains exactly 99 unique examples across all four domains")
+    func catalogHas99CompleteExamples() {
+        let all = MatrixExamplesCatalog.all
+        #expect(all.count == 99)
+        #expect(all.map(\.number) == Array(1...99))
+        #expect(Set(all.map(\.title)).count == 99)
+
+        for domain in MatrixDomain.allCases {
+            #expect(MatrixExamplesCatalog.count(for: domain) >= 20)
+        }
+
+        for item in all {
+            #expect(!item.title.isEmpty)
+            #expect(!item.subfield.isEmpty)
+            #expect(!item.matrixShape.isEmpty)
+            #expect(!item.summary.isEmpty)
+            #expect(!item.rowsMeaning.isEmpty)
+            #expect(!item.colsMeaning.isEmpty)
+            #expect(!item.operationNote.isEmpty)
+        }
+    }
+}
