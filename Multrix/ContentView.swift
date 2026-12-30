@@ -113,7 +113,7 @@ struct ContentView: View {
             let contentWidth = min(outerGeo.size.width - 32, 560)
 
             ZStack {
-                mainContent(contentWidth: contentWidth)
+                mainContent(contentWidth: contentWidth, availableWidth: outerGeo.size.width)
                 animationOverlay
                 resultStampsOverlay
                 numberInputOverlay
@@ -136,24 +136,58 @@ struct ContentView: View {
                 onDone: { showingPreferences = false }
             )
         }
+        #if DEBUG
+        .task {
+            if ProcessInfo.processInfo.arguments.contains("-preview-matrix-result"), result == nil {
+                for r in 0..<matrixA.rows {
+                    for c in 0..<matrixA.cols where matrixA.values[r][c] == nil {
+                        matrixA.values[r][c] = 3
+                    }
+                }
+                for r in 0..<matrixB.rows {
+                    for c in 0..<matrixB.cols where matrixB.values[r][c] == nil {
+                        matrixB.values[r][c] = 4
+                    }
+                }
+                calculateResult()
+            }
+        }
+        #endif
+    }
+
+    private var missingCellCount: Int {
+        let missingA = matrixA.values.flatMap { $0 }.filter { $0 == nil }.count
+        let missingB = matrixB.values.flatMap { $0 }.filter { $0 == nil }.count
+        return missingA + missingB
+    }
+
+    private func matrixCellSize(for availableWidth: CGFloat) -> CGFloat {
+        let maxCols = max(matrixA.cols, matrixB.cols)
+        return MultrixTheme.matrixCellSize(
+            maxCols: maxCols,
+            isRegularWidth: horizontalSizeClass == .regular,
+            availableWidth: availableWidth,
+            showsStageBeside: result != nil
+        )
     }
 
     // MARK: - Main Content
 
-    private func mainContent(contentWidth: CGFloat) -> some View {
-        ScrollView {
-            VStack(spacing: 24) {
+    private func mainContent(contentWidth: CGFloat, availableWidth: CGFloat) -> some View {
+        let cellSize = matrixCellSize(for: availableWidth)
+        return ScrollView {
+            VStack(spacing: 20) {
                 HeaderToolbarView(
+                    rowsA: rowsA,
+                    shared: shared,
+                    colsB: colsB,
                     isAnimating: isAnimating,
                     isPaused: isSequencePaused,
                     onPauseTapped: { isSequencePaused.toggle() },
                     onSettingsTapped: openPreferences
                 )
 
-                Text("Matrix Multiplication")
-                    .font(.largeTitle)
-                    .fontWeight(.bold)
-                    .padding(.top)
+                statusBanner
 
                 InputMatricesSectionView(
                     matrixA: $matrixA,
@@ -161,15 +195,23 @@ struct ContentView: View {
                     selectedResultRow: selectedResultRow,
                     selectedResultCol: selectedResultCol,
                     sharedDimension: shared,
+                    hasResult: result != nil,
+                    isAnimating: isAnimating,
+                    cellSize: cellSize,
                     onCellTapped: handleCellTapped,
                     onAnimationAreaChanged: { animationTargetArea = $0 }
                 )
 
-                CalculateButtonView(
-                    canCalculate: canCalculate,
-                    showIncompleteMessage: !matrixA.isComplete || !matrixB.isComplete,
-                    onCalculate: calculateResult
-                )
+                HStack(spacing: 12) {
+                    if result == nil {
+                        CalculateButtonView(
+                            canCalculate: canCalculate,
+                            showIncompleteMessage: !matrixA.isComplete || !matrixB.isComplete,
+                            onCalculate: calculateResult
+                        )
+                    }
+                    ResetButtonView(onReset: reset)
+                }
 
                 if let result = result {
                     ResultSectionView(
@@ -185,6 +227,7 @@ struct ContentView: View {
                         isChangeGameButtonDisabled: isAnimating,
                         showOriginalResult: $showOriginalResult,
                         contentWidth: contentWidth,
+                        cellSize: cellSize,
                         onCellSelected: { row, col in
                             if changeGameActive, let row, let col {
                                 let id = ResultCellIdentifier(row: row, col: col)
@@ -198,15 +241,101 @@ struct ContentView: View {
                         onChangeGameTapped: startChangeGame
                     )
                 }
-
-                ResetButtonView(onReset: reset)
             }
-            .padding()
+            .frame(maxWidth: MultrixTheme.matrixMaxWidth)
+            .padding(.horizontal, 20)
+            .padding(.vertical, 14)
+            .frame(maxWidth: .infinity)
         }
+        .background(MultrixTheme.canvas.ignoresSafeArea())
         .scrollDisabled(isAnimating)
         .coordinateSpace(name: MatrixCoordinateSpace.name)
         .onPreferenceChange(CellPositionPreferenceKey.self) { cellPositions = $0 }
         .onPreferenceChange(ResultCellPositionPreferenceKey.self) { resultCellPositions = $0 }
+    }
+
+    private var statusBanner: some View {
+        let info = statusBannerInfo
+        return HStack(spacing: 12) {
+            Image(systemName: info.icon)
+                .font(.headline)
+                .foregroundStyle(info.color)
+                .frame(width: 32, height: 32)
+                .background(info.color.opacity(0.14), in: RoundedRectangle(cornerRadius: 9, style: .continuous))
+
+            VStack(alignment: .leading, spacing: 2) {
+                Text(info.title)
+                    .font(.subheadline.weight(.semibold))
+                Text(info.detail)
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
+
+            Spacer(minLength: 4)
+        }
+        .padding(.horizontal, 14)
+        .padding(.vertical, 11)
+        .background(MultrixTheme.card, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+        .overlay(
+            RoundedRectangle(cornerRadius: 14, style: .continuous)
+                .strokeBorder(info.color.opacity(0.28), lineWidth: 1)
+        )
+    }
+
+    private var statusBannerInfo: (icon: String, color: Color, title: String, detail: String) {
+        if isAnimating, let row = animationSelectedRow, let col = animationSelectedCol {
+            return (
+                "play.circle.fill",
+                MultrixTheme.selected,
+                isSequencePaused
+                    ? "Animation Paused · Result[R\(row + 1), C\(col + 1)]"
+                    : "Animating Result[R\(row + 1), C\(col + 1)]",
+                "Row \(row + 1) of Matrix A (blue) pairs with Column \(col + 1) of Matrix B (purple)."
+            )
+        }
+
+        if changeGameActive {
+            return (
+                "sparkle.magnifyingglass",
+                MultrixTheme.changed,
+                "Find-the-Change Active · \(changeGameChangedCells.count) \(changeGameChangedCells.count == 1 ? "result cell" : "result cells") shifted",
+                "One input cell in Matrix A or B was changed. Tap that cell and restore its original value."
+            )
+        }
+
+        if missingCellCount > 0 {
+            return (
+                "questionmark.square.dashed",
+                MultrixTheme.missing,
+                "Step 1: Fill \(missingCellCount) missing \(missingCellCount == 1 ? "cell" : "cells")",
+                "Tap any dashed ? cell in Matrix A or Matrix B to enter a number."
+            )
+        }
+
+        if result == nil {
+            return (
+                "equal.circle.fill",
+                MultrixTheme.matrixA,
+                "Step 2: Ready to Multiply",
+                "Tap Multiply below to compute A × B, or tap any cell to edit its value."
+            )
+        }
+
+        if let row = selectedResultRow, let col = selectedResultCol {
+            return (
+                "arrow.triangle.merge",
+                MultrixTheme.result,
+                "Inspecting Result[R\(row + 1), C\(col + 1)]",
+                "Highlighted blue Row \(row + 1) of A multiplies with purple Column \(col + 1) of B and sums to the orange cell."
+            )
+        }
+
+        return (
+            "checkmark.circle.fill",
+            MultrixTheme.result,
+            "Result Computed",
+            "Tap any green Result cell to see its Row × Column breakdown and animation."
+        )
     }
 
     // MARK: - Overlays

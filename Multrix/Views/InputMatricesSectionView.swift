@@ -13,6 +13,9 @@ struct InputMatricesSectionView: View {
     let selectedResultRow: Int?
     let selectedResultCol: Int?
     let sharedDimension: Int
+    var hasResult: Bool = false
+    var isAnimating: Bool = false
+    var cellSize: CGFloat = 50
     let onCellTapped: (_ matrix: Int, _ row: Int, _ col: Int) -> Void
     let onAnimationAreaChanged: (CGRect) -> Void
 
@@ -27,37 +30,56 @@ struct InputMatricesSectionView: View {
     // MARK: - Layouts
 
     private var iPadLayout: some View {
-        HStack(alignment: .center, spacing: 24) {
+        HStack(alignment: .center, spacing: hasResult ? 14 : 20) {
             matrixAView
             multiplicationSymbol
             matrixBView
-            animationTargetArea
+
+            if hasResult {
+                animationTargetArea
+                    .transition(.opacity.combined(with: .scale(scale: 0.96)))
+            }
         }
         .frame(maxWidth: .infinity, alignment: .center)
     }
 
     private var iPhoneLayout: some View {
-        VStack(spacing: 16) {
+        VStack(spacing: 14) {
             matrixAView
             multiplicationSymbol
             matrixBView
 
-            if selectedResultRow != nil && selectedResultCol != nil {
+            if hasResult && selectedResultRow != nil && selectedResultCol != nil {
                 animationTargetAreaPhone
+                    .transition(.opacity)
             }
         }
+        .frame(maxWidth: .infinity)
     }
 
     // MARK: - Subviews
 
     private var matrixAView: some View {
         VStack(spacing: 8) {
-            Text("Matrix A [\(matrixA.rows)×\(matrixA.cols)]")
-                .font(.headline)
+            HStack(spacing: 6) {
+                Circle()
+                    .fill(MultrixTheme.matrixA)
+                    .frame(width: 8, height: 8)
+                Text("Matrix A")
+                    .font(.headline)
+                Text("\(matrixA.rows)×\(matrixA.cols)")
+                    .font(.caption.weight(.semibold).monospacedDigit())
+                    .foregroundStyle(MultrixTheme.matrixA)
+                    .padding(.horizontal, 7)
+                    .padding(.vertical, 2)
+                    .background(MultrixTheme.matrixA.opacity(0.12), in: Capsule())
+            }
+
             MatrixView(
                 matrix: $matrixA,
                 matrixIndex: 0,
                 highlightedRow: selectedResultRow,
+                cellSize: cellSize,
                 animatingCells: false
             ) { row, col in
                 onCellTapped(0, row, col)
@@ -67,12 +89,25 @@ struct InputMatricesSectionView: View {
 
     private var matrixBView: some View {
         VStack(spacing: 8) {
-            Text("Matrix B [\(matrixB.rows)×\(matrixB.cols)]")
-                .font(.headline)
+            HStack(spacing: 6) {
+                Circle()
+                    .fill(MultrixTheme.matrixB)
+                    .frame(width: 8, height: 8)
+                Text("Matrix B")
+                    .font(.headline)
+                Text("\(matrixB.rows)×\(matrixB.cols)")
+                    .font(.caption.weight(.semibold).monospacedDigit())
+                    .foregroundStyle(MultrixTheme.matrixB)
+                    .padding(.horizontal, 7)
+                    .padding(.vertical, 2)
+                    .background(MultrixTheme.matrixB.opacity(0.12), in: Capsule())
+            }
+
             MatrixView(
                 matrix: $matrixB,
                 matrixIndex: 1,
                 highlightedCol: selectedResultCol,
+                cellSize: cellSize,
                 animatingCells: false
             ) { row, col in
                 onCellTapped(1, row, col)
@@ -82,13 +117,44 @@ struct InputMatricesSectionView: View {
 
     private var multiplicationSymbol: some View {
         Text("×")
-            .font(.largeTitle)
-            .fontWeight(.bold)
+            .font(.system(size: 24, weight: .bold, design: .rounded))
+            .foregroundStyle(.secondary)
+            .frame(width: 38, height: 38)
+            .background(MultrixTheme.card, in: Circle())
+            .overlay(Circle().strokeBorder(MultrixTheme.hairline, lineWidth: 1))
     }
 
     private var animationTargetArea: some View {
-        Color.clear
-            .frame(width: 200, height: max(CGFloat(sharedDimension) * 60, 200))
+        VStack(spacing: 6) {
+            Text("Animation Stage")
+                .font(.caption.weight(.semibold))
+                .foregroundStyle(.secondary)
+
+            ZStack {
+                RoundedRectangle(cornerRadius: 14, style: .continuous)
+                    .fill(MultrixTheme.card.opacity(0.65))
+                    .overlay(
+                        RoundedRectangle(cornerRadius: 14, style: .continuous)
+                            .strokeBorder(
+                                isAnimating ? MultrixTheme.selected.opacity(0.65) : MultrixTheme.hairline,
+                                style: StrokeStyle(lineWidth: isAnimating ? 1.5 : 1, dash: [5, 4])
+                            )
+                    )
+
+                if !isAnimating {
+                    VStack(spacing: 6) {
+                        Image(systemName: "play.circle")
+                            .font(.title2)
+                            .foregroundStyle(MultrixTheme.selected.opacity(0.75))
+                        Text("Tap Animate below\nto watch Row × Col\nmultiply here")
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                            .multilineTextAlignment(.center)
+                    }
+                    .padding(12)
+                }
+            }
+            .frame(width: 172, height: max(CGFloat(sharedDimension) * 52, 190))
             .background(
                 GeometryReader { geo in
                     Color.clear
@@ -100,65 +166,40 @@ struct InputMatricesSectionView: View {
                         }
                 }
             )
+        }
     }
 
     private var animationTargetAreaPhone: some View {
-        Color.clear
-            .frame(height: max(CGFloat(sharedDimension) * 60 + 100, 250))
-            .background(
-                GeometryReader { geo in
-                    Color.clear
-                        .onAppear {
-                            onAnimationAreaChanged(geo.frame(in: .named(MatrixCoordinateSpace.name)))
-                        }
-                        .onChange(of: geo.frame(in: .named(MatrixCoordinateSpace.name))) { _, newValue in
-                            onAnimationAreaChanged(newValue)
-                        }
-                }
-            )
+        ZStack {
+            RoundedRectangle(cornerRadius: 14, style: .continuous)
+                .fill(MultrixTheme.card.opacity(0.65))
+                .overlay(
+                    RoundedRectangle(cornerRadius: 14, style: .continuous)
+                        .strokeBorder(
+                            isAnimating ? MultrixTheme.selected.opacity(0.65) : MultrixTheme.hairline,
+                            style: StrokeStyle(lineWidth: 1, dash: [5, 4])
+                        )
+                )
+
+            if !isAnimating {
+                Text("Animation Stage — tap Animate to watch pairs multiply here")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .multilineTextAlignment(.center)
+                    .padding(.horizontal, 16)
+            }
+        }
+        .frame(height: isAnimating ? max(CGFloat(sharedDimension) * 56 + 80, 220) : 56)
+        .background(
+            GeometryReader { geo in
+                Color.clear
+                    .onAppear {
+                        onAnimationAreaChanged(geo.frame(in: .named(MatrixCoordinateSpace.name)))
+                    }
+                    .onChange(of: geo.frame(in: .named(MatrixCoordinateSpace.name))) { _, newValue in
+                        onAnimationAreaChanged(newValue)
+                    }
+            }
+        )
     }
-}
-
-// MARK: - Previews
-
-#Preview("iPad Layout") {
-    InputMatricesSectionView(
-        matrixA: .constant(Matrix(rows: 2, cols: 3)),
-        matrixB: .constant(Matrix(rows: 3, cols: 2)),
-        selectedResultRow: 0,
-        selectedResultCol: 1,
-        sharedDimension: 3,
-        onCellTapped: { _, _, _ in },
-        onAnimationAreaChanged: { _ in }
-    )
-    .environment(\.horizontalSizeClass, .regular)
-    .padding()
-}
-
-#Preview("iPhone Layout") {
-    InputMatricesSectionView(
-        matrixA: .constant(Matrix(rows: 2, cols: 2)),
-        matrixB: .constant(Matrix(rows: 2, cols: 2)),
-        selectedResultRow: nil,
-        selectedResultCol: nil,
-        sharedDimension: 2,
-        onCellTapped: { _, _, _ in },
-        onAnimationAreaChanged: { _ in }
-    )
-    .environment(\.horizontalSizeClass, .compact)
-    .padding()
-}
-
-#Preview("Large Matrices") {
-    InputMatricesSectionView(
-        matrixA: .constant(Matrix(rows: 4, cols: 4)),
-        matrixB: .constant(Matrix(rows: 4, cols: 4)),
-        selectedResultRow: 2,
-        selectedResultCol: 3,
-        sharedDimension: 4,
-        onCellTapped: { _, _, _ in },
-        onAnimationAreaChanged: { _ in }
-    )
-    .environment(\.horizontalSizeClass, .regular)
-    .padding()
 }

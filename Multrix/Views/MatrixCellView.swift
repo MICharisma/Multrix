@@ -10,13 +10,25 @@ import SwiftUI
 struct MatrixCellView: View {
     let value: Int?
     let isHighlighted: Bool
-    let cellId: CellIdentifier?  // If set, reports position when highlighted
+    let highlightColor: Color
+    let cellSize: CGFloat
+    let cellId: CellIdentifier?
     let dimmed: Bool
     let onTap: () -> Void
 
-    init(value: Int?, isHighlighted: Bool, cellId: CellIdentifier? = nil, dimmed: Bool = false, onTap: @escaping () -> Void) {
+    init(
+        value: Int?,
+        isHighlighted: Bool,
+        highlightColor: Color = MultrixTheme.selected,
+        cellSize: CGFloat = 50,
+        cellId: CellIdentifier? = nil,
+        dimmed: Bool = false,
+        onTap: @escaping () -> Void
+    ) {
         self.value = value
         self.isHighlighted = isHighlighted
+        self.highlightColor = highlightColor
+        self.cellSize = cellSize
         self.cellId = cellId
         self.dimmed = dimmed
         self.onTap = onTap
@@ -26,21 +38,21 @@ struct MatrixCellView: View {
 
     private var fillColor: Color {
         if isHighlighted {
-            return Color.orange.opacity(0.3)
+            return highlightColor.opacity(0.22)
         } else if isEmpty {
-            return Color.blue.opacity(0.2)
+            return MultrixTheme.missing.opacity(0.14)
         } else {
-            return Color.gray.opacity(0.1)
+            return MultrixTheme.subtleSurface
         }
     }
 
     private var strokeColor: Color {
         if isHighlighted {
-            return Color.orange
+            return highlightColor
         } else if isEmpty {
-            return Color.blue
+            return MultrixTheme.missing
         } else {
-            return Color.gray.opacity(0.3)
+            return MultrixTheme.hairline
         }
     }
 
@@ -73,25 +85,33 @@ struct MatrixCellView: View {
 
     var body: some View {
         ZStack {
-            RoundedRectangle(cornerRadius: 6)
+            RoundedRectangle(cornerRadius: 8, style: .continuous)
                 .fill(fillColor)
-                .stroke(strokeColor, lineWidth: strokeWidth)
+                .overlay(
+                    RoundedRectangle(cornerRadius: 8, style: .continuous)
+                        .strokeBorder(
+                            strokeColor,
+                            style: StrokeStyle(
+                                lineWidth: strokeWidth,
+                                dash: isEmpty && !isHighlighted ? [4, 3] : []
+                            )
+                        )
+                )
 
             if let val = value {
                 Text("\(val)")
-                    .font(.title2)
-                    .fontWeight(.medium)
+                    .font(.system(size: max(15, cellSize * 0.38), weight: isHighlighted ? .bold : .semibold, design: .rounded))
+                    .monospacedDigit()
                     .lineLimit(1)
                     .minimumScaleFactor(0.5)
-                    .foregroundColor(isHighlighted ? .orange : .primary)
+                    .foregroundStyle(isHighlighted ? highlightColor : .primary)
             } else {
                 Text("?")
-                    .font(.title2)
-                    .fontWeight(.medium)
-                    .foregroundColor(.blue)
+                    .font(.system(size: max(16, cellSize * 0.42), weight: .bold, design: .rounded))
+                    .foregroundStyle(MultrixTheme.missing)
             }
         }
-        .frame(width: 50, height: 50)
+        .frame(width: cellSize, height: cellSize)
         .opacity(dimmed ? 0.3 : 1.0)
         .contentShape(Rectangle())
         .onTapGesture {
@@ -124,6 +144,6 @@ struct MatrixCellView: View {
     HStack {
         MatrixCellView(value: 5, isHighlighted: false, onTap: {})
         MatrixCellView(value: nil, isHighlighted: false, onTap: {})
-        MatrixCellView(value: 7, isHighlighted: true, onTap: {})
+        MatrixCellView(value: 7, isHighlighted: true, highlightColor: .blue, onTap: {})
     }
 }

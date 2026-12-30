@@ -44,38 +44,53 @@ struct ArithmeticPracticeView: View {
 
     var body: some View {
         ZStack {
+            MultrixTheme.canvas.ignoresSafeArea()
+
             ScrollView {
-                VStack(spacing: 24) {
-                    Text(title)
-                        .font(.largeTitle)
-                        .fontWeight(.bold)
-                        .padding(.top)
+                VStack(alignment: .leading, spacing: 20) {
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text(title)
+                            .font(.system(.largeTitle, design: .rounded).weight(.bold))
+                        Text("Tap either number to edit, or tap the operator to switch.")
+                            .font(.subheadline)
+                            .foregroundStyle(.secondary)
+                    }
+                    .padding(.top, 8)
 
                     ArithmeticModePickerView(displayMode: $displayMode)
-                    ArithmeticEquationRowView(
-                        problem: problem,
-                        displayMode: displayMode,
-                        onEditLhs: { startEditing(.lhs) },
-                        onToggleOperation: toggleOperation,
-                        onEditRhs: { startEditing(.rhs) },
-                        onRefresh: refreshProblem
-                    )
-                    ArithmeticAnswerRowView(
-                        problem: problem,
-                        displayMode: displayMode,
-                        showAnswer: showAnswer,
-                        onToggleShowAnswer: toggleShowAnswer,
-                        canExplain: canExplain(problem),
-                        onExplain: { showingExplanation = true }
-                    )
+
+                    VStack(spacing: 18) {
+                        ArithmeticEquationRowView(
+                            problem: problem,
+                            displayMode: displayMode,
+                            onEditLhs: { startEditing(.lhs) },
+                            onToggleOperation: toggleOperation,
+                            onEditRhs: { startEditing(.rhs) },
+                            onRefresh: refreshProblem
+                        )
+
+                        Divider()
+
+                        ArithmeticAnswerRowView(
+                            problem: problem,
+                            displayMode: displayMode,
+                            showAnswer: showAnswer,
+                            onToggleShowAnswer: toggleShowAnswer,
+                            canExplain: canExplain(problem),
+                            onExplain: { showingExplanation = true }
+                        )
+                    }
+                    .multrixCard(padding: 20, cornerRadius: 20)
+
                     ArithmeticReviewPanelView(
                         historyEntries: sortedHistoryEntries,
                         sortOption: $sortOption
                     )
-
-                    Spacer(minLength: 0)
                 }
-                .padding()
+                .frame(maxWidth: MultrixTheme.arithmeticMaxWidth)
+                .padding(.horizontal, 20)
+                .padding(.bottom, 28)
+                .frame(maxWidth: .infinity)
             }
 
             numberInputOverlay

@@ -20,6 +20,7 @@ struct ResultSectionView: View {
     let isChangeGameButtonDisabled: Bool
     @Binding var showOriginalResult: Bool
     let contentWidth: CGFloat
+    var cellSize: CGFloat = 50
     let onCellSelected: (_ row: Int?, _ col: Int?) -> Void
     let onAnimateTapped: () -> Void
     let onAnimateAllTapped: () -> Void
@@ -40,32 +41,48 @@ struct ResultSectionView: View {
         HStack(alignment: .top, spacing: 24) {
             if let row = selectedRow, let col = selectedCol {
                 breakdownPanel(row: row, col: col)
-                    .frame(maxWidth: 280)
+                    .frame(width: 320)
+            } else {
+                emptySelectionHintCard
+                    .frame(width: 320)
             }
 
             resultMatrixSection
         }
-        .transition(.scale.combined(with: .opacity))
+        .frame(maxWidth: .infinity, alignment: .center)
+        .transition(.opacity.combined(with: .scale(scale: 0.98)))
     }
 
     private var iPhoneLayout: some View {
         VStack(spacing: 16) {
+            resultMatrixSection
+                .frame(maxWidth: contentWidth)
+
             if let row = selectedRow, let col = selectedCol {
                 breakdownPanel(row: row, col: col)
-                    .transition(.scale.combined(with: .opacity))
                     .frame(maxWidth: contentWidth)
             }
-
-            resultMatrixSection
-                .transition(.scale.combined(with: .opacity))
-                .frame(maxWidth: contentWidth)
         }
+        .transition(.opacity.combined(with: .scale(scale: 0.98)))
     }
 
     // MARK: - Subviews
 
+    private var emptySelectionHintCard: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Label("Inspect Any Cell", systemImage: "hand.tap")
+                .font(.headline)
+                .foregroundStyle(MultrixTheme.selected)
+            Text("Tap a cell in the Result matrix to highlight the matching Row in Matrix A and Column in Matrix B, inspect every multiplication step, or watch it animate.")
+                .font(.subheadline)
+                .foregroundStyle(.secondary)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .multrixCard(padding: 16, cornerRadius: 16)
+    }
+
     private func breakdownPanel(row: Int, col: Int) -> some View {
-        VStack(spacing: 8) {
+        VStack(spacing: 10) {
             CalculationBreakdownView(
                 matrixA: matrixA,
                 matrixB: matrixB,
@@ -81,28 +98,46 @@ struct ResultSectionView: View {
             if isChangeGameActive {
                 Toggle(isOn: $showOriginalResult) {
                     Text(showOriginalResult ? "Showing original result" : "Showing changed result")
-                        .font(.caption)
-                        .foregroundColor(.secondary)
+                        .font(.caption.weight(.medium))
+                        .foregroundStyle(.secondary)
                 }
                 .toggleStyle(.switch)
+                .multrixCard(padding: 12, cornerRadius: 12)
             }
         }
     }
 
     private var resultMatrixSection: some View {
-        VStack(spacing: 8) {
-            Text("Result [\(matrixA.rows)×\(matrixB.cols)]")
-                .font(.headline)
-                .accessibilityIdentifier("result.title")
-            Text("Tap a cell to see how it was calculated")
+        VStack(spacing: 10) {
+            HStack(spacing: 6) {
+                Circle()
+                    .fill(MultrixTheme.result)
+                    .frame(width: 8, height: 8)
+                Text("Result")
+                    .font(.headline)
+                    .accessibilityIdentifier("result.title")
+                Text("\(matrixA.rows)×\(matrixB.cols)")
+                    .font(.caption.weight(.semibold).monospacedDigit())
+                    .foregroundStyle(MultrixTheme.result)
+                    .padding(.horizontal, 7)
+                    .padding(.vertical, 2)
+                    .background(MultrixTheme.result.opacity(0.12), in: Capsule())
+            }
+
+            Text(isChangeGameActive
+                 ? "Red cells changed — fix the altered input cell in A or B"
+                 : "Tap any cell to inspect its Row × Column dot product")
                 .font(.caption)
-                .foregroundColor(.secondary)
+                .foregroundStyle(isChangeGameActive ? MultrixTheme.changed : .secondary)
+                .multilineTextAlignment(.center)
                 .accessibilityIdentifier("result.hint")
+
             ResultMatrixView(
                 values: result,
                 selectedRow: selectedRow,
                 selectedCol: selectedCol,
-                changedCells: changedResultCells
+                changedCells: changedResultCells,
+                cellSize: cellSize
             ) { row, col in
                 if selectedRow == row && selectedCol == col {
                     onCellSelected(nil, nil)
@@ -111,126 +146,28 @@ struct ResultSectionView: View {
                 }
             }
 
-            Button(action: onChangeGameTapped) {
-                Text(isChangeGameActive ? "New Mystery Change" : "Start Find-the-Change")
-                    .font(.subheadline)
-                    .foregroundColor(.white)
-                    .padding(.horizontal, 12)
-                    .padding(.vertical, 8)
-                    .background(isChangeGameButtonDisabled ? Color.gray : Color.indigo)
-                    .cornerRadius(8)
-            }
-            .disabled(isChangeGameButtonDisabled)
+            VStack(spacing: 6) {
+                Button(action: onChangeGameTapped) {
+                    Label(
+                        isChangeGameActive ? "New Mystery Change" : "Start Find-the-Change",
+                        systemImage: "sparkle.magnifyingglass"
+                    )
+                    .font(.subheadline.weight(.semibold))
+                }
+                .buttonStyle(.borderedProminent)
+                .tint(.indigo)
+                .disabled(isChangeGameButtonDisabled)
 
-            if let changeGameMessage {
-                Text(changeGameMessage)
-                    .font(.caption)
-                    .foregroundColor(.secondary)
+                if let changeGameMessage {
+                    Text(changeGameMessage)
+                        .font(.caption.weight(.medium))
+                        .foregroundStyle(.secondary)
+                        .multilineTextAlignment(.center)
+                }
             }
+            .padding(.top, 4)
         }
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("result.matrix")
     }
-}
-
-// MARK: - Previews
-
-private let previewMatrixA = Matrix(rows: 2, cols: 2)
-private let previewMatrixB = Matrix(rows: 2, cols: 2)
-private let previewResult = [[10, 20], [30, 40]]
-
-#Preview("iPad - Cell Selected") {
-    ResultSectionView(
-        result: previewResult,
-        matrixA: previewMatrixA,
-        matrixB: previewMatrixB,
-        selectedRow: 0,
-        selectedCol: 0,
-        isAnimatingSequence: false,
-        isChangeGameActive: false,
-        changedResultCells: [],
-        changeGameMessage: nil,
-        isChangeGameButtonDisabled: false,
-        showOriginalResult: .constant(false),
-        contentWidth: 500,
-        onCellSelected: { _, _ in },
-        onAnimateTapped: {},
-        onAnimateAllTapped: {},
-        onAnimateRandomTapped: {},
-        onChangeGameTapped: {}
-    )
-    .environment(\.horizontalSizeClass, .regular)
-    .padding()
-}
-
-#Preview("iPad - No Selection") {
-    ResultSectionView(
-        result: previewResult,
-        matrixA: previewMatrixA,
-        matrixB: previewMatrixB,
-        selectedRow: nil,
-        selectedCol: nil,
-        isAnimatingSequence: false,
-        isChangeGameActive: false,
-        changedResultCells: [],
-        changeGameMessage: nil,
-        isChangeGameButtonDisabled: false,
-        showOriginalResult: .constant(false),
-        contentWidth: 500,
-        onCellSelected: { _, _ in },
-        onAnimateTapped: {},
-        onAnimateAllTapped: {},
-        onAnimateRandomTapped: {},
-        onChangeGameTapped: {}
-    )
-    .environment(\.horizontalSizeClass, .regular)
-    .padding()
-}
-
-#Preview("iPhone - Cell Selected") {
-    ResultSectionView(
-        result: previewResult,
-        matrixA: previewMatrixA,
-        matrixB: previewMatrixB,
-        selectedRow: 1,
-        selectedCol: 1,
-        isAnimatingSequence: false,
-        isChangeGameActive: true,
-        changedResultCells: [ResultCellIdentifier(row: 0, col: 0), ResultCellIdentifier(row: 1, col: 1)],
-        changeGameMessage: "Find the value that changed.",
-        isChangeGameButtonDisabled: false,
-        showOriginalResult: .constant(true),
-        contentWidth: 350,
-        onCellSelected: { _, _ in },
-        onAnimateTapped: {},
-        onAnimateAllTapped: {},
-        onAnimateRandomTapped: {},
-        onChangeGameTapped: {}
-    )
-    .environment(\.horizontalSizeClass, .compact)
-    .padding()
-}
-
-#Preview("Animating") {
-    ResultSectionView(
-        result: previewResult,
-        matrixA: previewMatrixA,
-        matrixB: previewMatrixB,
-        selectedRow: 0,
-        selectedCol: 1,
-        isAnimatingSequence: true,
-        isChangeGameActive: false,
-        changedResultCells: [],
-        changeGameMessage: nil,
-        isChangeGameButtonDisabled: true,
-        showOriginalResult: .constant(false),
-        contentWidth: 500,
-        onCellSelected: { _, _ in },
-        onAnimateTapped: {},
-        onAnimateAllTapped: {},
-        onAnimateRandomTapped: {},
-        onChangeGameTapped: {}
-    )
-    .environment(\.horizontalSizeClass, .regular)
-    .padding()
 }

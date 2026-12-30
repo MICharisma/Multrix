@@ -12,15 +12,36 @@ struct ResultMatrixView: View {
     let selectedRow: Int?
     let selectedCol: Int?
     let changedCells: Set<ResultCellIdentifier>
+    var cellSize: CGFloat = 50
     let onCellTap: (Int, Int) -> Void
 
     private var rows: Int { values.count }
     private var cols: Int { values.first?.count ?? 0 }
 
     var body: some View {
-        VStack(spacing: 4) {
+        VStack(alignment: .leading, spacing: 5) {
+            HStack(spacing: 5) {
+                Color.clear
+                    .frame(width: 22, height: 16)
+                ForEach(0..<cols, id: \.self) { col in
+                    let isColActive = selectedCol == col
+                    Text("C\(col + 1)")
+                        .font(.system(size: 10.5, weight: isColActive ? .bold : .medium, design: .rounded))
+                        .monospacedDigit()
+                        .foregroundStyle(isColActive ? MultrixTheme.matrixB : .secondary)
+                        .frame(width: cellSize, height: 16)
+                }
+            }
+
             ForEach(0..<rows, id: \.self) { row in
-                HStack(spacing: 4) {
+                let isRowActive = selectedRow == row
+                HStack(spacing: 5) {
+                    Text("R\(row + 1)")
+                        .font(.system(size: 10.5, weight: isRowActive ? .bold : .medium, design: .rounded))
+                        .monospacedDigit()
+                        .foregroundStyle(isRowActive ? MultrixTheme.matrixA : .secondary)
+                        .frame(width: 22, alignment: .trailing)
+
                     ForEach(0..<cols, id: \.self) { col in
                         let isSelected = row == selectedRow && col == selectedCol
                         let isChanged = changedCells.contains(ResultCellIdentifier(row: row, col: col))
@@ -28,18 +49,25 @@ struct ResultMatrixView: View {
                             onCellTap(row, col)
                         } label: {
                             ZStack {
-                                RoundedRectangle(cornerRadius: 6)
+                                RoundedRectangle(cornerRadius: 8, style: .continuous)
                                     .fill(fillColor(isSelected: isSelected, isChanged: isChanged))
-                                    .stroke(strokeColor(isSelected: isSelected, isChanged: isChanged), lineWidth: isSelected ? 2 : 1)
+                                    .overlay(
+                                        RoundedRectangle(cornerRadius: 8, style: .continuous)
+                                            .strokeBorder(
+                                                strokeColor(isSelected: isSelected, isChanged: isChanged),
+                                                lineWidth: isSelected ? 2.2 : 1
+                                            )
+                                    )
 
                                 Text("\(values[row][col])")
-                                    .font(.system(size: 14))
-                                    .fontWeight(.medium)
+                                    .font(.system(size: max(14, cellSize * 0.34), weight: isSelected ? .bold : .semibold, design: .rounded))
+                                    .monospacedDigit()
                                     .lineLimit(1)
-                                    .minimumScaleFactor(0.5)
-                                    .foregroundColor(isSelected ? .orange : (isChanged ? .red : .primary))
+                                    .minimumScaleFactor(0.45)
+                                    .padding(.horizontal, 3)
+                                    .foregroundStyle(isSelected ? MultrixTheme.selected : (isChanged ? MultrixTheme.changed : .primary))
                             }
-                            .frame(width: 50, height: 50)
+                            .frame(width: cellSize, height: cellSize)
                         }
                         .buttonStyle(.plain)
                         .accessibilityIdentifier("result.cell.\(row).\(col)")
@@ -62,44 +90,38 @@ struct ResultMatrixView: View {
                 }
             }
         }
-        .padding(8)
+        .padding(.top, 6)
+        .padding(.trailing, 10)
+        .padding(.bottom, 10)
+        .padding(.leading, 6)
         .background(
-            RoundedRectangle(cornerRadius: 12)
-                .stroke(Color.green.opacity(0.5), lineWidth: 2)
+            RoundedRectangle(cornerRadius: 14, style: .continuous)
+                .fill(MultrixTheme.card)
+        )
+        .overlay(
+            RoundedRectangle(cornerRadius: 14, style: .continuous)
+                .strokeBorder(MultrixTheme.result.opacity(0.4), lineWidth: 1.5)
         )
         .accessibilityElement(children: .contain)
     }
 
     private func fillColor(isSelected: Bool, isChanged: Bool) -> Color {
         if isSelected {
-            return Color.orange.opacity(0.3)
+            return MultrixTheme.selected.opacity(0.22)
         }
         if isChanged {
-            return Color.red.opacity(0.2)
+            return MultrixTheme.changed.opacity(0.18)
         }
-        return Color.green.opacity(0.1)
+        return MultrixTheme.result.opacity(0.09)
     }
 
     private func strokeColor(isSelected: Bool, isChanged: Bool) -> Color {
         if isSelected {
-            return Color.orange
+            return MultrixTheme.selected
         }
         if isChanged {
-            return Color.red.opacity(0.7)
+            return MultrixTheme.changed.opacity(0.75)
         }
-        return Color.green.opacity(0.3)
+        return MultrixTheme.result.opacity(0.32)
     }
-}
-
-#Preview {
-    ResultMatrixView(
-        values: [
-            [10, 20, 30],
-            [50, 60, 70]
-        ],
-        selectedRow: 1,
-        selectedCol: 2,
-        changedCells: [ResultCellIdentifier(row: 0, col: 1)],
-        onCellTap: { _, _ in }
-    )
 }

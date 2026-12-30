@@ -12,9 +12,15 @@ struct ArithmeticReviewPanelView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             HStack(alignment: .center, spacing: 12) {
-                Text("Review")
-                    .font(.title3)
-                    .fontWeight(.semibold)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("History")
+                        .font(.headline)
+                    if !historyEntries.isEmpty {
+                        Text("\(historyEntries.count) \(historyEntries.count == 1 ? "problem" : "problems") saved")
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                    }
+                }
 
                 Spacer()
 
@@ -27,8 +33,14 @@ struct ArithmeticReviewPanelView: View {
             }
 
             if historyEntries.isEmpty {
-                Text("No completed problems yet.")
-                    .foregroundStyle(.secondary)
+                HStack(spacing: 10) {
+                    Image(systemName: "clock.arrow.circlepath")
+                        .foregroundStyle(.secondary)
+                    Text("Reveal an answer or tap New Problem to save equations here for review.")
+                        .font(.subheadline)
+                        .foregroundStyle(.secondary)
+                }
+                .padding(.vertical, 6)
             } else {
                 VStack(alignment: .leading, spacing: 8) {
                     ForEach(historyEntries.prefix(20)) { item in
@@ -38,7 +50,7 @@ struct ArithmeticReviewPanelView: View {
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(.top, 4)
+        .multrixCard(padding: 16, cornerRadius: 18)
     }
 }
 
@@ -46,25 +58,25 @@ private struct ArithmeticHistoryEntryRowView: View {
     let entry: ArithmeticHistoryEntry
 
     var body: some View {
-        HStack {
-            HStack(spacing: 4) {
+        HStack(spacing: 10) {
+            HStack(spacing: 6) {
                 Text(entry.lhsDisplay)
-                    .font(.subheadline)
+                    .font(.subheadline.weight(.medium).monospacedDigit())
                 Text(entry.operation.symbol)
-                    .font(.subheadline)
+                    .font(.subheadline.weight(.bold))
                     .foregroundStyle(entry.operation.operatorColor)
                 Text(entry.rhsDisplay)
-                    .font(.subheadline)
+                    .font(.subheadline.weight(.medium).monospacedDigit())
             }
 
             Spacer()
 
             Text("= \(entry.answerDisplay)")
-                .font(.subheadline)
-                .monospacedDigit()
+                .font(.subheadline.weight(.semibold).monospacedDigit())
+                .foregroundStyle(MultrixTheme.result)
         }
-        .padding(10)
-        .background(Color.gray.opacity(0.12))
-        .clipShape(RoundedRectangle(cornerRadius: 10))
+        .padding(.horizontal, 12)
+        .padding(.vertical, 10)
+        .background(MultrixTheme.subtleSurface, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
     }
 }

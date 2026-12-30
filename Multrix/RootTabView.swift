@@ -7,8 +7,22 @@ import SwiftUI
 import SwiftData
 
 struct RootTabView: View {
+    @State private var selectedTab: Int
+
+    init() {
+        #if DEBUG
+        if ProcessInfo.processInfo.arguments.contains("-preview-matrix") {
+            _selectedTab = State(initialValue: 2)
+        } else {
+            _selectedTab = State(initialValue: 0)
+        }
+        #else
+        _selectedTab = State(initialValue: 0)
+        #endif
+    }
+
     var body: some View {
-        TabView {
+        TabView(selection: $selectedTab) {
             ArithmeticPracticeView(
                 title: "Addition & Subtraction",
                 operations: [.addition, .subtraction],
@@ -17,6 +31,7 @@ struct RootTabView: View {
             .tabItem {
                 Label("Add/Sub", systemImage: "plusminus")
             }
+            .tag(0)
 
             ArithmeticPracticeView(
                 title: "Multiplication & Division",
@@ -26,11 +41,13 @@ struct RootTabView: View {
             .tabItem {
                 Label("Mul/Div", systemImage: "multiply")
             }
+            .tag(1)
 
             ContentView()
                 .tabItem {
                     Label("Matrix", systemImage: "square.grid.3x3")
                 }
+                .tag(2)
         }
     }
 }

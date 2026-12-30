@@ -10,19 +10,15 @@ struct ResetButtonView: View {
 
     var body: some View {
         Button(action: onReset) {
-            HStack {
-                Image(systemName: "arrow.counterclockwise")
-                Text("New Matrices")
-            }
-            .font(.subheadline)
-            .foregroundColor(.blue)
+            Label("New Matrices", systemImage: "arrow.counterclockwise")
+                .font(.subheadline.weight(.semibold))
+                .padding(.horizontal, 14)
+                .padding(.vertical, 10)
         }
+        .buttonStyle(.bordered)
         .accessibilityIdentifier("reset.matrices")
-        .padding(.bottom)
     }
 }
-
-// MARK: - Previews
 
 #Preview {
     ResetButtonView(onReset: {})

@@ -14,26 +14,46 @@ struct ArithmeticAnswerRowView: View {
     let onExplain: () -> Void
 
     var body: some View {
-        HStack(spacing: 12) {
-            Text("=")
-                .font(.title2)
-                .fontWeight(.semibold)
+        HStack(spacing: 14) {
+            HStack(spacing: 10) {
+                Text("=")
+                    .font(.system(size: 28, weight: .bold, design: .rounded))
+                    .foregroundStyle(.secondary)
 
-            Text(showAnswer ? problem.answerDisplay(mode: displayMode) : "...")
-                .font(.title2)
-                .fontWeight(.semibold)
-                .monospacedDigit()
-
-            Button(showAnswer ? "Hide" : "Show") {
-                onToggleShowAnswer()
+                Text(showAnswer ? problem.answerDisplay(mode: displayMode) : "?")
+                    .font(.system(size: 32, weight: .bold, design: .rounded))
+                    .monospacedDigit()
+                    .foregroundStyle(showAnswer ? MultrixTheme.result : .secondary)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.55)
             }
-            .buttonStyle(.bordered)
+            .padding(.horizontal, 14)
+            .padding(.vertical, 8)
+            .background(
+                RoundedRectangle(cornerRadius: 12, style: .continuous)
+                    .fill(showAnswer ? MultrixTheme.result.opacity(0.12) : MultrixTheme.subtleSurface)
+            )
 
-            if showAnswer && canExplain {
-                Button("Explain") {
-                    onExplain()
+            Spacer(minLength: 8)
+
+            HStack(spacing: 8) {
+                Button {
+                    onToggleShowAnswer()
+                } label: {
+                    Label(showAnswer ? "Hide" : "Show Answer", systemImage: showAnswer ? "eye.slash" : "eye")
+                        .font(.subheadline.weight(.semibold))
                 }
-                .buttonStyle(.borderedProminent)
+                .buttonStyle(.bordered)
+
+                if showAnswer && canExplain {
+                    Button {
+                        onExplain()
+                    } label: {
+                        Label("Explain", systemImage: "list.bullet.indent")
+                            .font(.subheadline.weight(.semibold))
+                    }
+                    .buttonStyle(.borderedProminent)
+                }
             }
         }
     }

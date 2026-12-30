@@ -18,7 +18,6 @@ struct CalculationBreakdownView: View {
     let onAnimateRandomTapped: () -> Void
     let isAnimatingSequence: Bool
 
-    // The shared dimension (cols of A = rows of B)
     private var sharedDimension: Int { matrixA.cols }
 
     private var products: [Int] {
@@ -28,115 +27,135 @@ struct CalculationBreakdownView: View {
     }
 
     var body: some View {
-        VStack(spacing: 8) {
-            Text("Result[\(resultRow + 1),\(resultCol + 1)]")
-                .font(.subheadline)
-                .fontWeight(.semibold)
-                .foregroundColor(.orange)
+        VStack(alignment: .leading, spacing: 12) {
+            HStack(alignment: .center) {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("Result[R\(resultRow + 1), C\(resultCol + 1)]")
+                        .font(.headline)
+                        .foregroundStyle(MultrixTheme.selected)
 
-            // Show each multiplication
-            VStack(alignment: .leading, spacing: 2) {
+                    HStack(spacing: 4) {
+                        Text("Row \(resultRow + 1) of A")
+                            .foregroundStyle(MultrixTheme.matrixA)
+                        Text("·")
+                            .foregroundStyle(.secondary)
+                        Text("Col \(resultCol + 1) of B")
+                            .foregroundStyle(MultrixTheme.matrixB)
+                    }
+                    .font(.caption.weight(.semibold))
+                }
+
+                Spacer()
+
+                Text("\(resultValue)")
+                    .font(.system(.title2, design: .rounded).weight(.bold))
+                    .monospacedDigit()
+                    .foregroundStyle(MultrixTheme.result)
+                    .padding(.horizontal, 10)
+                    .padding(.vertical, 4)
+                    .background(MultrixTheme.result.opacity(0.12), in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+            }
+
+            VStack(spacing: 6) {
                 ForEach(0..<sharedDimension, id: \.self) { k in
                     let a = matrixA.values[resultRow][k] ?? 0
                     let b = matrixB.values[k][resultCol] ?? 0
                     let product = a * b
 
-                    HStack(spacing: 4) {
+                    HStack(spacing: 8) {
+                        Text("Step \(k + 1)")
+                            .font(.caption2.weight(.semibold))
+                            .foregroundStyle(.secondary)
+                            .frame(width: 42, alignment: .leading)
+
                         Text("\(a)")
-                            .foregroundColor(.blue)
-                            .fontWeight(.medium)
+                            .font(.system(.callout, design: .rounded).weight(.bold))
+                            .monospacedDigit()
+                            .foregroundStyle(MultrixTheme.matrixA)
+                            .frame(minWidth: 28)
+                            .padding(.horizontal, 6)
+                            .padding(.vertical, 2)
+                            .background(MultrixTheme.matrixA.opacity(0.12), in: RoundedRectangle(cornerRadius: 6))
+
                         Text("×")
-                            .foregroundColor(.secondary)
+                            .foregroundStyle(.secondary)
+
                         Text("\(b)")
-                            .foregroundColor(.purple)
-                            .fontWeight(.medium)
+                            .font(.system(.callout, design: .rounded).weight(.bold))
+                            .monospacedDigit()
+                            .foregroundStyle(MultrixTheme.matrixB)
+                            .frame(minWidth: 28)
+                            .padding(.horizontal, 6)
+                            .padding(.vertical, 2)
+                            .background(MultrixTheme.matrixB.opacity(0.12), in: RoundedRectangle(cornerRadius: 6))
+
                         Text("=")
-                            .foregroundColor(.secondary)
+                            .foregroundStyle(.secondary)
+
+                        Spacer(minLength: 4)
+
                         Text("\(product)")
-                            .fontWeight(.medium)
+                            .font(.system(.callout, design: .rounded).weight(.bold))
+                            .monospacedDigit()
                     }
-                    .font(.system(.callout, design: .rounded))
                 }
             }
 
             Divider()
 
-            // Show the sum
-            HStack(spacing: 4) {
-                Text(products.map { String($0) }.joined(separator: "+"))
-                    .font(.system(.caption2, design: .rounded))
+            HStack(spacing: 6) {
+                Text("Sum")
+                    .font(.caption.weight(.semibold))
+                    .foregroundStyle(.secondary)
+                Text(products.map { String($0) }.joined(separator: " + "))
+                    .font(.system(.caption, design: .rounded).weight(.medium))
+                    .monospacedDigit()
                     .lineLimit(1)
-                    .minimumScaleFactor(0.5)
-                Text("=")
-                Text("\(resultValue)")
-                    .font(.subheadline)
-                    .fontWeight(.bold)
-                    .foregroundColor(.green)
+                    .minimumScaleFactor(0.55)
+                Spacer(minLength: 4)
+                Text("= \(resultValue)")
+                    .font(.system(.subheadline, design: .rounded).weight(.bold))
+                    .monospacedDigit()
+                    .foregroundStyle(MultrixTheme.result)
             }
 
-            // Animate buttons
-            HStack(spacing: 8) {
-                Button(action: onAnimateAllTapped) {
-                    Image(systemName: "list.number")
-                        .font(.caption)
-                        .fontWeight(.medium)
-                        .foregroundColor(.white)
-                        .padding(.horizontal, 10)
-                        .padding(.vertical, 6)
-                        .background(Color.orange.opacity(0.85))
-                        .cornerRadius(6)
-                }
-                .disabled(isAnimatingSequence)
-
+            VStack(spacing: 8) {
                 Button(action: onAnimateTapped) {
-                    HStack(spacing: 4) {
-                        Image(systemName: "play.fill")
-                        Text("Animate")
-                    }
-                    .font(.caption)
-                    .fontWeight(.medium)
-                    .foregroundColor(.white)
-                    .padding(.horizontal, 12)
-                    .padding(.vertical, 6)
-                    .background(Color.orange)
-                    .cornerRadius(6)
+                    Label("Animate Cell [R\(resultRow + 1), C\(resultCol + 1)]", systemImage: "play.fill")
+                        .font(.subheadline.weight(.semibold))
+                        .frame(maxWidth: .infinity)
                 }
+                .buttonStyle(.borderedProminent)
+                .tint(MultrixTheme.selected)
                 .disabled(isAnimatingSequence)
 
-                Button(action: onAnimateRandomTapped) {
-                    Image(systemName: "shuffle")
-                        .font(.caption)
-                        .fontWeight(.medium)
-                        .foregroundColor(.white)
-                        .padding(.horizontal, 10)
-                        .padding(.vertical, 6)
-                        .background(Color.orange.opacity(0.85))
-                        .cornerRadius(6)
+                HStack(spacing: 8) {
+                    Button(action: onAnimateAllTapped) {
+                        Label("Animate All", systemImage: "list.number")
+                            .font(.caption.weight(.semibold))
+                            .frame(maxWidth: .infinity)
+                    }
+                    .buttonStyle(.bordered)
+                    .tint(MultrixTheme.selected)
+                    .disabled(isAnimatingSequence)
+
+                    Button(action: onAnimateRandomTapped) {
+                        Label("Random Order", systemImage: "shuffle")
+                            .font(.caption.weight(.semibold))
+                            .frame(maxWidth: .infinity)
+                    }
+                    .buttonStyle(.bordered)
+                    .tint(MultrixTheme.selected)
+                    .disabled(isAnimatingSequence)
                 }
-                .disabled(isAnimatingSequence)
             }
-            .padding(.top, 4)
+            .padding(.top, 2)
         }
-        .padding(12)
-        .background(
-            RoundedRectangle(cornerRadius: 10)
-                .fill(Color.orange.opacity(0.1))
-                .stroke(Color.orange.opacity(0.3), lineWidth: 1)
+        .multrixCard(padding: 16, cornerRadius: 16)
+        .overlay(
+            RoundedRectangle(cornerRadius: 16, style: .continuous)
+                .strokeBorder(MultrixTheme.selected.opacity(0.35), lineWidth: 1.25)
         )
         .accessibilityIdentifier("result.breakdown")
     }
-}
-
-#Preview {
-    CalculationBreakdownView(
-        matrixA: Matrix(rows: 2, cols: 3),
-        matrixB: Matrix(rows: 3, cols: 2),
-        resultRow: 0,
-        resultCol: 0,
-        resultValue: 100,
-        onAnimateTapped: {},
-        onAnimateAllTapped: {},
-        onAnimateRandomTapped: {},
-        isAnimatingSequence: false
-    )
 }
