@@ -11,7 +11,7 @@ struct MatrixExamplesView: View {
     @State private var selectedExample: MatrixUseExample? = nil
 
     private let columns = [
-        GridItem(.adaptive(minimum: 300, maximum: 460), spacing: 14)
+        GridItem(.adaptive(minimum: 320, maximum: 480), spacing: 14, alignment: .top)
     ]
 
     private var filteredExamples: [MatrixUseExample] {
@@ -25,6 +25,7 @@ struct MatrixExamplesView: View {
             return item.title.localizedCaseInsensitiveContains(query)
                 || item.subfield.localizedCaseInsensitiveContains(query)
                 || item.summary.localizedCaseInsensitiveContains(query)
+                || item.eli5.localizedCaseInsensitiveContains(query)
                 || item.rowsMeaning.localizedCaseInsensitiveContains(query)
                 || item.colsMeaning.localizedCaseInsensitiveContains(query)
                 || item.operationNote.localizedCaseInsensitiveContains(query)
@@ -54,7 +55,7 @@ struct MatrixExamplesView: View {
                             .font(.caption.weight(.semibold))
                             .foregroundStyle(.secondary)
                         Spacer()
-                        Text("Tap any card for details")
+                        Text("Tap any card for formula & navigation")
                             .font(.caption)
                             .foregroundStyle(.tertiary)
                     }
@@ -102,7 +103,7 @@ struct MatrixExamplesView: View {
             VStack(alignment: .leading, spacing: 6) {
                 Text("99 Uses of Matrices")
                     .font(.system(.largeTitle, design: .rounded).weight(.bold))
-                Text("Real ways grids of numbers power science, engineering, mathematics, and modern computing.")
+                Text("Real ways grids of numbers power science, engineering, math, and computing—with an ELI5 explanation on every card.")
                     .font(.subheadline)
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
@@ -127,7 +128,7 @@ struct MatrixExamplesView: View {
             Image(systemName: "magnifyingglass")
                 .foregroundStyle(.secondary)
 
-            TextField("Search 99 uses (e.g. robotics, MRI, attention, #42)…", text: $searchText)
+            TextField("Search 99 uses (e.g. robotics, MRI, LEGO, #42)…", text: $searchText)
                 .textInputAutocapitalization(.never)
                 .autocorrectionDisabled()
 
@@ -218,7 +219,7 @@ private struct MatrixExampleCard: View {
     let example: MatrixUseExample
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 10) {
+        VStack(alignment: .leading, spacing: 11) {
             HStack(spacing: 8) {
                 Text(String(format: "#%02d", example.number))
                     .font(.caption.weight(.bold).monospacedDigit())
@@ -255,11 +256,27 @@ private struct MatrixExampleCard: View {
             Text(example.summary)
                 .font(.subheadline)
                 .foregroundStyle(.secondary)
-                .lineLimit(3)
                 .fixedSize(horizontal: false, vertical: true)
                 .multilineTextAlignment(.leading)
 
-            Spacer(minLength: 2)
+            VStack(alignment: .leading, spacing: 5) {
+                Label("ELI5 · Explain Like I'm 5", systemImage: "lightbulb.fill")
+                    .font(.caption2.weight(.bold))
+                    .foregroundStyle(.orange)
+
+                Text(example.eli5)
+                    .font(.footnote)
+                    .foregroundStyle(.primary)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .multilineTextAlignment(.leading)
+            }
+            .padding(11)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(Color.orange.opacity(0.08), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+            .overlay(
+                RoundedRectangle(cornerRadius: 12, style: .continuous)
+                    .strokeBorder(Color.orange.opacity(0.22), lineWidth: 1)
+            )
 
             VStack(alignment: .leading, spacing: 4) {
                 HStack(spacing: 6) {
@@ -285,7 +302,7 @@ private struct MatrixExampleCard: View {
             .frame(maxWidth: .infinity, alignment: .leading)
             .background(MultrixTheme.subtleSurface, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
         }
-        .frame(maxWidth: .infinity, minHeight: 205, alignment: .topLeading)
+        .frame(maxWidth: .infinity, alignment: .topLeading)
         .multrixCard(padding: 16, cornerRadius: 16)
     }
 }
@@ -345,6 +362,24 @@ private struct MatrixExampleDetailSheet: View {
                     Text(example.summary)
                         .font(.body)
                         .fixedSize(horizontal: false, vertical: true)
+
+                    VStack(alignment: .leading, spacing: 8) {
+                        Label("Explain Like I'm 5", systemImage: "lightbulb.fill")
+                            .font(.subheadline.weight(.bold))
+                            .foregroundStyle(.orange)
+
+                        Text(example.eli5)
+                            .font(.body)
+                            .foregroundStyle(.primary)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(16)
+                    .background(Color.orange.opacity(0.09), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+                    .overlay(
+                        RoundedRectangle(cornerRadius: 16, style: .continuous)
+                            .strokeBorder(Color.orange.opacity(0.28), lineWidth: 1)
+                    )
 
                     VStack(alignment: .leading, spacing: 12) {
                         Text("How the Matrix Is Structured")

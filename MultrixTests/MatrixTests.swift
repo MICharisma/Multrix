@@ -75,6 +75,7 @@ struct MatrixExamplesCatalogTests {
         #expect(all.count == 99)
         #expect(all.map(\.number) == Array(1...99))
         #expect(Set(all.map(\.title)).count == 99)
+        #expect(Set(all.map(\.eli5)).count == 99)
 
         for domain in MatrixDomain.allCases {
             #expect(MatrixExamplesCatalog.count(for: domain) >= 20)
@@ -85,6 +86,7 @@ struct MatrixExamplesCatalogTests {
             #expect(!item.subfield.isEmpty)
             #expect(!item.matrixShape.isEmpty)
             #expect(!item.summary.isEmpty)
+            #expect(item.eli5.count >= 80)
             #expect(!item.rowsMeaning.isEmpty)
             #expect(!item.colsMeaning.isEmpty)
             #expect(!item.operationNote.isEmpty)
