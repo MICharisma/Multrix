@@ -41,6 +41,11 @@ enum MatrixDomain: String, CaseIterable, Identifiable, Sendable {
     }
 }
 
+struct MatrixExampleLoadRequest: Equatable, Sendable {
+    let id = UUID()
+    let example: MatrixUseExample
+}
+
 struct MatrixUseExample: Identifiable, Hashable, Sendable {
     let number: Int
     let domain: MatrixDomain
@@ -52,8 +57,13 @@ struct MatrixUseExample: Identifiable, Hashable, Sendable {
     let rowsMeaning: String
     let colsMeaning: String
     let operationNote: String
+    let concreteExample: MatrixConcreteExample
 
     var id: Int { number }
+
+    var exampleMatrix: [[Int]] { concreteExample.matrixA }
+    var partnerMatrix: [[Int]] { concreteExample.matrixB }
+    var exampleNote: String { concreteExample.note }
 }
 
 enum MatrixExamplesCatalog {
@@ -658,6 +668,9 @@ enum MatrixExamplesCatalog {
              "Benchmarks quantum chemistry and optimization circuits")
         ]
 
+        let concreteExamples = MatrixExamplesConcreteData.all
+        precondition(concreteExamples.count == raw.count, "Concrete example count must match 99 uses")
+
         return raw.enumerated().map { idx, item in
             MatrixUseExample(
                 number: idx + 1,
@@ -669,7 +682,8 @@ enum MatrixExamplesCatalog {
                 eli5: item.5,
                 rowsMeaning: item.6,
                 colsMeaning: item.7,
-                operationNote: item.8
+                operationNote: item.8,
+                concreteExample: concreteExamples[idx]
             )
         }
     }()

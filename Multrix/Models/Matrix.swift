@@ -87,6 +87,12 @@ struct Matrix: Identifiable {
         values = grid
     }
 
+    init(exactValues: [[Int]]) {
+        self.rows = exactValues.count
+        self.cols = exactValues.first?.count ?? 0
+        self.values = exactValues.map { $0.map { Optional($0) } }
+    }
+
     var isComplete: Bool {
         values.allSatisfy { row in
             row.allSatisfy { $0 != nil }

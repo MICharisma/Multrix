@@ -7,6 +7,7 @@ import SwiftUI
 
 struct ContentView: View {
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
+    @Binding private var exampleLoadRequest: MatrixExampleLoadRequest?
 
     // MARK: - Matrix State
 
@@ -16,6 +17,8 @@ struct ContentView: View {
     @State private var matrixA: Matrix
     @State private var matrixB: Matrix
     @State private var result: [[Int]]? = nil
+    @State private var activeExample: MatrixUseExample? = nil
+    @State private var lastAppliedRequestId: UUID? = nil
 
     // MARK: - Selection State
 
@@ -101,7 +104,8 @@ struct ContentView: View {
 
     // MARK: - Init
 
-    init() {
+    init(exampleLoadRequest: Binding<MatrixExampleLoadRequest?> = .constant(nil)) {
+        _exampleLoadRequest = exampleLoadRequest
         _matrixA = State(initialValue: Matrix(rows: 4, cols: 4))
         _matrixB = State(initialValue: Matrix(rows: 4, cols: 4))
     }
@@ -125,6 +129,12 @@ struct ContentView: View {
         .animation(.easeInOut, value: selectedResultCol)
         .animation(.easeInOut, value: showingAnimation)
         .animation(.easeInOut, value: isAnimatingSequence)
+        .onAppear {
+            applyPendingExampleIfNeeded()
+        }
+        .onChange(of: exampleLoadRequest) { _, _ in
+            applyPendingExampleIfNeeded()
+        }
         .sheet(isPresented: $showingPreferences, onDismiss: applyPreferencesIfChanged) {
             PreferencesSheetView(
                 rowsA: $pendingRowsA,
@@ -186,6 +196,10 @@ struct ContentView: View {
                     onPauseTapped: { isSequencePaused.toggle() },
                     onSettingsTapped: openPreferences
                 )
+
+                if let activeExample {
+                    activeExampleBanner(activeExample)
+                }
 
                 statusBanner
 
@@ -252,6 +266,71 @@ struct ContentView: View {
         .coordinateSpace(name: MatrixCoordinateSpace.name)
         .onPreferenceChange(CellPositionPreferenceKey.self) { cellPositions = $0 }
         .onPreferenceChange(ResultCellPositionPreferenceKey.self) { resultCellPositions = $0 }
+    }
+
+    private func activeExampleBanner(_ example: MatrixUseExample) -> some View {
+        VStack(alignment: .leading, spacing: 8) {
+            HStack(alignment: .center, spacing: 8) {
+                Text(String(format: "#%02d", example.number))
+                    .font(.caption.weight(.bold).monospacedDigit())
+                    .foregroundStyle(.white)
+                    .padding(.horizontal, 8)
+                    .padding(.vertical, 3)
+                    .background(example.domain.color, in: Capsule())
+
+                Text(example.title)
+                    .font(.subheadline.weight(.bold))
+                    .lineLimit(1)
+
+                Spacer(minLength: 4)
+
+                Button {
+                    withAnimation(.snappy) {
+                        activeExample = nil
+                    }
+                } label: {
+                    Image(systemName: "xmark.circle.fill")
+                        .font(.subheadline)
+                        .foregroundStyle(.secondary)
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("Dismiss loaded example banner")
+            }
+
+            HStack(spacing: 6) {
+                Text("A: \(example.concreteExample.matrixALabel)")
+                    .font(.caption2.weight(.semibold))
+                    .foregroundStyle(MultrixTheme.matrixA)
+                    .padding(.horizontal, 7)
+                    .padding(.vertical, 2)
+                    .background(MultrixTheme.matrixA.opacity(0.12), in: Capsule())
+
+                Text("×")
+                    .font(.caption2.weight(.bold))
+                    .foregroundStyle(.secondary)
+
+                Text("B: \(example.concreteExample.matrixBLabel)")
+                    .font(.caption2.weight(.semibold))
+                    .foregroundStyle(MultrixTheme.matrixB)
+                    .padding(.horizontal, 7)
+                    .padding(.vertical, 2)
+                    .background(MultrixTheme.matrixB.opacity(0.12), in: Capsule())
+            }
+
+            Text(example.exampleNote)
+                .font(.caption)
+                .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        .padding(.horizontal, 14)
+        .padding(.vertical, 12)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(MultrixTheme.card, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+        .overlay(
+            RoundedRectangle(cornerRadius: 14, style: .continuous)
+                .strokeBorder(example.domain.color.opacity(0.38), lineWidth: 1.25)
+        )
+        .accessibilityIdentifier("matrix.activeExampleBanner")
     }
 
     private var statusBanner: some View {
@@ -459,8 +538,44 @@ extension ContentView {
         selectedResultCol = 0
     }
 
+    private func applyPendingExampleIfNeeded() {
+        guard let request = exampleLoadRequest,
+              request.id != lastAppliedRequestId else {
+            return
+        }
+        lastAppliedRequestId = request.id
+        loadConcreteExample(request.example)
+    }
+
+    private func loadConcreteExample(_ example: MatrixUseExample) {
+        let concrete = example.concreteExample
+        guard concrete.rowsA > 0,
+              concrete.shared > 0,
+              concrete.colsB > 0,
+              concrete.matrixB.count == concrete.shared else {
+            return
+        }
+
+        sequenceTask?.cancel()
+        clearAnimationState()
+
+        rowsA = concrete.rowsA
+        shared = concrete.shared
+        colsB = concrete.colsB
+        pendingRowsA = concrete.rowsA
+        pendingShared = concrete.shared
+        pendingColsB = concrete.colsB
+
+        matrixA = Matrix(exactValues: concrete.matrixA)
+        matrixB = Matrix(exactValues: concrete.matrixB)
+        activeExample = example
+
+        calculateResult()
+    }
+
     private func regenerateMatrices() {
         sequenceTask?.cancel()
+        activeExample = nil
         matrixA = Matrix(rows: rowsA, cols: shared, complexity: numberComplexity)
         matrixB = Matrix(rows: shared, cols: colsB, complexity: numberComplexity)
         clearAnimationState()
@@ -468,6 +583,7 @@ extension ContentView {
 
     private func reset() {
         sequenceTask?.cancel()
+        activeExample = nil
         matrixA = Matrix(rows: rowsA, cols: shared, complexity: numberComplexity)
         matrixB = Matrix(rows: shared, cols: colsB, complexity: numberComplexity)
         clearAnimationState()

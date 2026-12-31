@@ -240,6 +240,13 @@ struct MultiplicationAnimationOverlay: View {
         zip(rowCells, colCells).map { $0.value * $1.value }
     }
 
+    private var effectiveAdditionMode: AdditionMode {
+        if additionMode == .longForm && (finalSum < 0 || products.contains { $0 < 0 }) {
+            return .collapse
+        }
+        return additionMode
+    }
+
     // Running sums: runningSums[i] = sum of products[0...i]
     private var runningSums: [Int] {
         var sums: [Int] = []
@@ -290,21 +297,21 @@ struct MultiplicationAnimationOverlay: View {
                 }
 
                 // Equals signs (long form mode only)
-                if additionMode == .longForm {
+                if effectiveAdditionMode == .longForm {
                     ForEach(0..<count, id: \.self) { index in
                         equalsSign(index: index)
                     }
                 }
 
                 // Plus signs between products (collapse mode only)
-                if additionMode == .collapse {
+                if effectiveAdditionMode == .collapse {
                     ForEach(0..<max(0, count - 1), id: \.self) { index in
                         plusSign(index: index)
                     }
                 }
 
                 // Long form addition elements
-                if additionMode == .longForm {
+                if effectiveAdditionMode == .longForm {
                     longFormAdditionView
                 }
 
@@ -353,7 +360,7 @@ struct MultiplicationAnimationOverlay: View {
 
     private func rowCellOpacity(index: Int) -> Double {
         // Long form mode: factors stay visible throughout (until flyToResult)
-        if additionMode == .longForm {
+        if effectiveAdditionMode == .longForm {
             switch phase {
             case .ready, .flyOut, .align, .pair, .multiply, .collapse, .sum, .complete:
                 return 1.0  // Always visible in long form
@@ -398,7 +405,7 @@ struct MultiplicationAnimationOverlay: View {
 
     private func colCellOpacity(index: Int) -> Double {
         // Long form mode: factors stay visible throughout (until flyToResult)
-        if additionMode == .longForm {
+        if effectiveAdditionMode == .longForm {
             switch phase {
             case .ready, .flyOut, .align, .pair, .multiply, .collapse, .sum, .complete:
                 return 1.0  // Always visible in long form
@@ -425,7 +432,7 @@ struct MultiplicationAnimationOverlay: View {
 
         let opacity: Double = {
             // Long form mode: multiply symbol stays visible
-            if additionMode == .longForm {
+            if effectiveAdditionMode == .longForm {
                 switch phase {
                 case .pair, .multiply, .collapse, .sum, .complete:
                     return 1.0
@@ -466,7 +473,7 @@ struct MultiplicationAnimationOverlay: View {
 
         let position: CGPoint = {
             // Long form mode: products stay in place, further right
-            if additionMode == .longForm {
+            if effectiveAdditionMode == .longForm {
                 switch phase {
                 case .flyToResult:
                     return resultCellCenter
@@ -496,7 +503,7 @@ struct MultiplicationAnimationOverlay: View {
         // Determine what value to display
         let displayValue: Int = {
             // Long form mode: always show the actual product
-            if additionMode == .longForm {
+            if effectiveAdditionMode == .longForm {
                 return products.indices.contains(index) ? products[index] : 0
             }
             // Collapse mode: first product shows running sum
@@ -509,7 +516,7 @@ struct MultiplicationAnimationOverlay: View {
 
         let opacity: Double = {
             // Long form mode: products stay visible until flyToResult
-            if additionMode == .longForm {
+            if effectiveAdditionMode == .longForm {
                 switch phase {
                 case .multiply:
                     return index < visibleProductCount ? 1.0 : 0.0
@@ -622,7 +629,7 @@ struct MultiplicationAnimationOverlay: View {
         let longFormSumPosition = CGPoint(x: animationCenter.x + 130, y: animationCenter.y + lastProductOffset + 60)
 
         let position: CGPoint = {
-            if additionMode == .longForm {
+            if effectiveAdditionMode == .longForm {
                 switch phase {
                 case .flyToResult:
                     return resultCellCenter
@@ -643,7 +650,7 @@ struct MultiplicationAnimationOverlay: View {
         }()
 
         let opacity: Double = {
-            if additionMode == .longForm {
+            if effectiveAdditionMode == .longForm {
                 // In long form, only show during flyToResult
                 return phase == .flyToResult ? 1.0 : 0.0
             }
@@ -656,7 +663,7 @@ struct MultiplicationAnimationOverlay: View {
         }()
 
         let scale: CGFloat = {
-            if additionMode == .longForm {
+            if effectiveAdditionMode == .longForm {
                 return phase == .flyToResult ? 0.65 : 0.8
             }
             switch phase {
@@ -865,7 +872,7 @@ struct MultiplicationAnimationOverlay: View {
             phase = .collapse
         }
 
-        if additionMode == .longForm {
+        if effectiveAdditionMode == .longForm {
             // Long form: just show line and plus sign, no collapse animation
             await pauseAwareSleep(seconds: adjustedTiming.collapseDelay)
         } else {
@@ -887,7 +894,7 @@ struct MultiplicationAnimationOverlay: View {
             phase = .sum
         }
 
-        if additionMode == .longForm {
+        if effectiveAdditionMode == .longForm {
             // Long form: reveal digits one at a time from right to left, with carries
             let digitCount = digitsOf(finalSum).count
             let carryList = carries

@@ -8,6 +8,7 @@ import SwiftData
 
 struct RootTabView: View {
     @State private var selectedTab: Int
+    @State private var exampleLoadRequest: MatrixExampleLoadRequest? = nil
 
     init() {
         #if DEBUG
@@ -45,13 +46,16 @@ struct RootTabView: View {
             }
             .tag(1)
 
-            ContentView()
+            ContentView(exampleLoadRequest: $exampleLoadRequest)
                 .tabItem {
                     Label("Matrix", systemImage: "square.grid.3x3")
                 }
                 .tag(2)
 
-            MatrixExamplesView()
+            MatrixExamplesView(onTryInCalculator: { example in
+                exampleLoadRequest = MatrixExampleLoadRequest(example: example)
+                selectedTab = 2
+            })
                 .tabItem {
                     Label("99 Uses", systemImage: "sparkles.rectangle.stack")
                 }

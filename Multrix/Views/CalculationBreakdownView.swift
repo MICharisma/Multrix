@@ -26,6 +26,13 @@ struct CalculationBreakdownView: View {
         }
     }
 
+    private var sumExpression: String {
+        products.enumerated().map { index, value in
+            if index == 0 { return "\(value)" }
+            return value < 0 ? "− \(abs(value))" : "+ \(value)"
+        }.joined(separator: " ")
+    }
+
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             HStack(alignment: .center) {
@@ -107,7 +114,7 @@ struct CalculationBreakdownView: View {
                 Text("Sum")
                     .font(.caption.weight(.semibold))
                     .foregroundStyle(.secondary)
-                Text(products.map { String($0) }.joined(separator: " + "))
+                Text(sumExpression)
                     .font(.system(.caption, design: .rounded).weight(.medium))
                     .monospacedDigit()
                     .lineLimit(1)
@@ -156,6 +163,7 @@ struct CalculationBreakdownView: View {
             RoundedRectangle(cornerRadius: 16, style: .continuous)
                 .strokeBorder(MultrixTheme.selected.opacity(0.35), lineWidth: 1.25)
         )
+        .accessibilityElement(children: .contain)
         .accessibilityIdentifier("result.breakdown")
     }
 }

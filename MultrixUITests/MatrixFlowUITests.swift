@@ -18,6 +18,10 @@ final class MatrixFlowUITests: XCTestCase {
     }
 
     func testFillMissingCellsAndCalculate() {
+        let matrixTab = app.tabBars.buttons["Matrix"]
+        XCTAssertTrue(matrixTab.waitForExistence(timeout: 3))
+        matrixTab.tap()
+
         fillFirstEmptyCell(in: 0, withDigit: "1")
         fillFirstEmptyCell(in: 1, withDigit: "1")
 
@@ -38,15 +42,41 @@ final class MatrixFlowUITests: XCTestCase {
 
         let resultCells = app.descendants(matching: .any)
             .matching(NSPredicate(format: "identifier BEGINSWITH %@", "result.cell."))
-        let firstResultCell = resultCells.element(boundBy: 0)
-        if !firstResultCell.waitForExistence(timeout: 2) || !firstResultCell.isHittable {
-            scrollToElement(firstResultCell)
+        let secondResultCell = resultCells.element(boundBy: 1)
+        if !secondResultCell.waitForExistence(timeout: 2) || !secondResultCell.isHittable {
+            scrollToElement(secondResultCell)
         }
-        XCTAssertTrue(firstResultCell.exists)
-        firstResultCell.tap()
+        XCTAssertTrue(secondResultCell.exists)
+        secondResultCell.tap()
 
         let breakdown = app.otherElements["result.breakdown"]
-        XCTAssertTrue(breakdown.waitForExistence(timeout: 2))
+        if !breakdown.waitForExistence(timeout: 2) {
+            scrollToElement(breakdown)
+        }
+        XCTAssertTrue(breakdown.exists)
+    }
+
+    func testTryMatrixUseInCalculatorFromUsesTab() {
+        let usesTab = app.tabBars.buttons["99 Uses"]
+        XCTAssertTrue(usesTab.waitForExistence(timeout: 3))
+        usesTab.tap()
+
+        let tryFirstUseButton = app.buttons["use.try.1"]
+        XCTAssertTrue(tryFirstUseButton.waitForExistence(timeout: 3))
+        tryFirstUseButton.tap()
+
+        let banner = app.descendants(matching: .any)["matrix.activeExampleBanner"]
+        XCTAssertTrue(banner.waitForExistence(timeout: 3))
+
+        let firstMatrixACell = app.descendants(matching: .any)["matrix.0.cell.0.0"]
+        XCTAssertTrue(firstMatrixACell.waitForExistence(timeout: 3))
+        XCTAssertEqual(firstMatrixACell.value as? String, "1")
+
+        let resultMatrix = app.otherElements["result.matrix"]
+        if !resultMatrix.waitForExistence(timeout: 2) {
+            scrollToElement(resultMatrix)
+        }
+        XCTAssertTrue(resultMatrix.exists)
     }
 
     private func fillFirstEmptyCell(in matrixIndex: Int, withDigit digit: String) {
